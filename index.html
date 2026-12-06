@@ -14,6 +14,7 @@
    LAYOUT: one column, dark input band, results below, library at the end. */
 :root{color-scheme:light;--bg:#F6F1E7;--ink:#111111;--or:#F26A1B;--line:#E8E0CF;--soft:#FCE6D6;--mute:#6B655A}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Almarai",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Almarai",sans-serif;font-weight:800;line-height:1.25;margin:0}
 .band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:860px;margin:0 auto}
@@ -129,7 +130,12 @@ let gender='m',goal='',sample=null,picks=[],sel=0;
 const WORKER='https://factive-videos.ahmadalali2001.workers.dev';
 let code='';try{code=localStorage.getItem('fx_code')||''}catch(e){}
 if(WORKER&&!code)document.getElementById('coderow').hidden=false;
-document.getElementById('codesave').onclick=()=>{code=document.getElementById('code').value.trim();try{localStorage.setItem('fx_code',code)}catch(e){}document.getElementById('coderow').hidden=!!code};
+document.getElementById('codesave').onclick=async()=>{const st=document.getElementById('st'),v=document.getElementById('code').value.trim();if(!v){st.textContent='اكتب رمز الفريق أول.';return}
+ st.textContent='قاعد أتأكد من الرمز...';
+ try{const r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:v,prompt:''})});
+  if(r.status===401){st.textContent='✗ الرمز غلط، تأكد منه وجرب مرة ثانية.';return}
+  code=v;try{localStorage.setItem('fx_code',code)}catch(e){}document.getElementById('coderow').hidden=true;st.textContent='✓ الرمز صحيح، تقدر تستخدم الأداة.'}
+ catch(e){st.textContent='ما قدرت أتأكد من الرمز، تأكد من الإنترنت وجرب مرة ثانية.'}};
 async function askAI(prompt){
  if(WORKER){const r=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,prompt})});
   if(r.status===401){document.getElementById('coderow').hidden=false;throw{code:'bad_code'}}
