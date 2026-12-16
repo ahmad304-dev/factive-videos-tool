@@ -110,7 +110,8 @@ textarea:focus{border-color:var(--or)}
 <div class="fn"><label for="fn" id="fnl">اسم العميل</label><input id="fn" placeholder="اختياري"></div>
 <details class="edit" id="edit"><summary>تعديل الهدف والتردد بالرسالة</summary><div>
 <div><label for="fg" id="fgl">الهدف</label><input id="fg"></div>
-<div><label for="fh" id="fhl">التردد</label><input id="fh"></div></div></details>
+<div><label for="fh" id="fhl">التردد (العائق)</label><input id="fh"></div>
+<div><label for="fc" id="fcl">اللي يزعجه بجسمه</label><input id="fc"></div></div></details>
 <p class="note" id="phnote" style="margin:6px 0 0">(الاسم) بالبرتقالي: اكتبه بالخانة فوق أو عدله بالواتساب قبل لا ترسل. الهدف والتردد ينذكرون بالرسالة بس إذا معروفين.</p>
 <div id="vers"></div>
 <p class="note" id="nolink" hidden>رابط اليوتيوب لهالفيديو ينضاف بعد ما يرفعه سامر.</p>
@@ -150,7 +151,7 @@ function setG(g){gender=g;$('gm').setAttribute('aria-pressed',g==='m');$('gf').s
 $('gm').onclick=()=>setG('m');$('gf').onclick=()=>setG('f');
 function setGoal(x){goal=goal===x?'':x;$('gl').setAttribute('aria-pressed',goal==='loss');$('gg').setAttribute('aria-pressed',goal==='gain');$('out').hidden=true}
 $('gl').onclick=()=>setGoal('loss');$('gg').onclick=()=>setGoal('gain');
-$('clr').onclick=()=>{$('msg').value='';$('out').hidden=true;$('st').textContent='';['fn','fg','fh'].forEach(i=>$(i).value='');$('msg').focus()};
+$('clr').onclick=()=>{$('msg').value='';$('out').hidden=true;$('st').textContent='';['fn','fg','fh','fc'].forEach(i=>$(i).value='');goal='';$('gl').setAttribute('aria-pressed',false);$('gg').setAttribute('aria-pressed',false);FCTX=null;$('msg').focus()};
 
 function copyBtn(get,label,cls){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=async()=>{try{await navigator.clipboard.writeText(get());b.textContent='انسخ ✓'}catch(e){b.textContent='ما قدرت أنسخ'}setTimeout(()=>b.textContent=label,1500)};return b}
 
@@ -165,11 +166,14 @@ function formExp(exp,F){if(!exp)return '';
  if(/جرب|لم أصل|لم اصل/.test(exp))return F?'إن تجربتج السابقة ما وصلتج لهدفج، بس مع المدربة الموضوع مختلف':'إن تجربتك السابقة ما وصلتك لهدفك، بس مع المدرب الموضوع مختلف';
  return ''}
 /* goal and hesitation are only mentioned when known; price is never mentioned */
-function messages(){const F=fem();const n=$('fn').value.trim()||'(الاسم)',g=$('fg').value.trim(),h=$('fh').value.trim();
- let mid='';
- if(FCTX){const parts=[];if(g)parts.push((F?' قلتي لي ان هدفج ':' قلت لي ان هدفك ')+g);if(h)parts.push((parts.length?' واللي ':(F?' قلتي لي ان اللي ':' قلت لي ان اللي '))+(F?'مزعجج هو ':'مزعجك هو ')+h);if(FCTX.exp)parts.push((parts.length?' و':(F?' قلتي لي ':' قلت لي '))+FCTX.exp);mid=parts.length?parts.join('،')+(FCTX.exp?'.':'،'):''}
- else  if(F){if(g&&h)mid=` قلتي لي ان هدفج ${g} والي مخليج ما توصلين هو ${h}،`;else if(g)mid=` قلتي لي ان هدفج ${g}،`;else if(h)mid=` قلتي لي ان الي مخليج ما توصلين لهدفج هو ${h}،`}
- else{if(g&&h)mid=` قلت لي ان هدفك ${g} والي مخليك ما توصل هو ${h}،`;else if(g)mid=` قلت لي ان هدفك ${g}،`;else if(h)mid=` قلت لي ان الي مخليك ما توصل لهدفك هو ${h}،`}
+function messages(){const F=fem();const n=$('fn').value.trim()||'(الاسم)',g=$('fg').value.trim(),h=$('fh').value.trim(),c=$('fc').value.trim(),x=FCTX?FCTX.exp:'';
+ /* middle sentence: goal, then what bothers them about their body, then the obstacle or past experience */
+ const say=F?' قلتي لي ان ':' قلت لي ان ',parts=[];
+ if(g)parts.push(say+(F?'هدفج ':'هدفك ')+g);
+ if(c)parts.push((parts.length?' واللي ':say+'اللي ')+(F?'مزعجج هو ':'مزعجك هو ')+c);
+ if(h)parts.push((parts.length?' والي ':say+'الي ')+(F?'مخليج ما توصلين ':'مخليك ما توصل ')+(g?'':(F?'لهدفج ':'لهدفك '))+'هو '+h);
+ if(x)parts.push((parts.length?' و':(F?' قلتي لي ':' قلت لي '))+x);
+ const mid=parts.length?parts.join('،')+(x?'.':'،'):'';
  return F?[
   `السلام عليكم ${n} 🌹${mid} حاب اشاركج نتيجة احدى المشتركات توها المدربة مشاركتها لوحدة بنفس حالتج. حابة تاخذين نفس النتيجة واحسن ؟`,
   `اهلا اختي ${n} 🌹 حبيت اوريج نتيجة احدى مشتركاتنا كانت مترددة كبداية وبعدها اتخذت الخطوة وشوفي تعليقها ، حسيت انج بتستفيدين من تجربتها`
@@ -187,7 +191,7 @@ function renderMsgs(){const v=picks[sel]&&picks[sel].v;if(!v)return;const url=v.
  messages().forEach((m,i)=>{if(genMode&&i===0&&!$('fg').value.trim())return;const full=url?m+'\n'+url:m;const d=document.createElement('div');d.className='ver';const b=document.createElement('b');b.textContent=genMode?'الرسالة':'الصيغة '+(i+1);
   const p=document.createElement('p');full.split(/(\((?:الاسم)\))/).forEach(s=>{if(/^\(/.test(s)){const k=document.createElement('mark');k.className='ph';k.textContent=s;p.append(k)}else if(s)p.append(s)});
   d.append(b,p,copyBtn(()=>full,'انسخ الرسالة','copy'));box.append(d)})}
-['fn','fg','fh'].forEach(i=>$(i).addEventListener('input',renderMsgs));
+['fn','fg','fh','fc'].forEach(i=>$(i).addEventListener('input',renderMsgs));
 
 function select(n){sel=n;document.querySelectorAll('#alts button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));renderMsgs()}
 
@@ -227,7 +231,7 @@ function render(res,ai){window.fxBusy&&fxBusy(false);
  const H=$('hes');H.innerHTML='';if(genMode){H.textContent=goal?'ترشيحات حسب هدف '+(fem()?'العميلة':'العميل')+':':'ترشيحات تناسب أغلب العملاء:'}else{H.append((fem()?'تردد العميلة: ':'تردد العميل: '));const s=document.createElement('span');s.textContent=res.hes||'';H.append(s)}
  if(res.name&&!$('fn').value)$('fn').value=res.name;
  omitHes=!!res.price&&!res.hesShort;
- $('fg').value=(FCTX&&FCTX.goal)||goalText()||res.goal||'';$('fh').value=FCTX?FCTX.concern:(res.hesShort||'');
+ $('fg').value=(FCTX&&FCTX.goal)||goalText()||res.goal||'';$('fh').value=FCTX?'':(res.hesShort||'');$('fc').value=FCTX?FCTX.concern:(res.concern||'');
  const A=$('alts');A.innerHTML='';const n=picks.length;
  const b=document.createElement('b');b.textContent=n===1?'لقيت فيديو واحد مناسب:':'لقيت '+(n===2?'فيديوين مناسبين':n+' فيديوهات مناسبة')+'، اختار واحد:';
  const w=document.createElement('div');picks.forEach((p,i)=>{const x=document.createElement('button');x.textContent=p.v.title;x.onclick=()=>select(i);w.append(x)});A.append(b,w);
@@ -244,6 +248,7 @@ function applyForm(f){FCTX=null;if(!f.isForm)return;
  if(f.goal){const gl=/نحيف|زيادة|زياده|ضخ|عضل|الملابس/.test(f.goal)?'gain':/دهون|تنشيف|نزول|مشدود|شد|خسارة|خساره|وزن/.test(f.goal)?'loss':'';if(gl){goal=gl;$('gl').setAttribute('aria-pressed',goal==='loss');$('gg').setAttribute('aria-pressed',goal==='gain')}}
  if(f.name){$('fn').value=f.name.split(/\s+/)[0]}
  FCTX={exp:formExp(f.exp,gender==='f'),goal:formGoal(f.goal,gender==='f'),concern:(f.concern&&!/أخرى|اخرى|شيء آخر/.test(f.concern))?f.concern:''}}
+function bodyConcern(text){const t=norm(text);const L=[['دهون البطن','دهون البطن'],['دهون الصدر','دهون الصدر'],['كرش','الكرش'],['خواصر','الخواصر'],['بطن','البطن'],['ارداف','الأرداف'],['ترهل','الترهلات'],['نحيف','النحافة']];for(const [w,o] of L){if(t.includes(norm(w)))return o}return ''}
 function budgetObjection(f){return !!f.budget&&/ليس|لا |مو |غالي|غير مناسب/.test(f.budget+' ')}
 function stripBudget(text){return text.replace(/(?:^|\n)\s*(?:الميزانية|الميزانيه)\s*[:：][^\n]*/g,'\n').replace(/(?:اسمي|الاسم|الجنس|هدفي|الهدف|تجربتي|التجربة|أكثر ما يزعجني|اكثر ما يزعجني|سؤالي)\s*[:：]/g,' ')}
 async function run(){const m=$('msg').value.trim();if(!m){$('msg').focus();return}
@@ -288,6 +293,8 @@ ${JSON.stringify(lib)}
 3) هذي الكلمات بتنحط داخل رسالة جاهزة، فلازم تركب على الجملة نحوياً:
  - goal: يكمل جملة "${F?'قلتي لي ان هدفج':'قلت لي ان هدفك'} ___" مثل "${F?'تنزلين وزن وتشدين جسمج':'تنزل وزن وتبني عضل'}". إذا الهدف مو مذكور خله فاضي "".
  - hesShort: يكمل جملة "${F?'والي مخليج ما توصلين هو':'والي مخليك ما توصل هو'} ___" بكلام طبيعي ومفهوم، مثل: "${F?'ضيق الوقت" أو "خوفج إنج ما تشوفين نتيجة" أو "إنج ما تعرفين تتمرنين صح':'ضيق الوقت" أو "خوفك إنك ما تشوف نتيجة" أو "إنك ما تعرف تتمرن صح'}". قصير (2–7 كلمات). اقرا الجملة كاملة وتأكد إنها مفهومة.
+ - مهم: hesShort لازم يكون عائق (شي يمنعه يوصل) مثل ضيق الوقت أو الخوف من النتيجة أو تجربة فاشلة، مو جزء من جسمه. إذا ما فيه عائق خله "".
+ - concern: إذا العميل ذكر شي يزعجه بجسمه (مثل الكرش، الخواصر، دهون البطن، دهون الصدر، النحافة، ضعف العضلات)، اكتبه بكلمتين أو ثلاث بحيث يركب على جملة "${F?'واللي مزعجج هو':'واللي مزعجك هو'} ___"، مثل "الكرش" أو "دهون الصدر". وإلا "".
  - مهم: لا تذكر السعر أو الفلوس أبداً في hesShort (الفيديو يرد على السعر بروحه). إذا العميل عنده تردد ثاني غير السعر، اكتب التردد الثاني بس. إذا السعر هو التردد الوحيد، خل hesShort فاضي "".
  - price: true إذا العميل ذكر السعر أو الفلوس، وإلا false.
  - name: اسم ${F?'العميلة':'العميل'} إذا مكتوب بالرسائل، وإلا "".
@@ -298,14 +305,14 @@ ${JSON.stringify(lib)}
  - حالة صحية = رشّح فيديوهات التحاليل والفيتامينات والإصابات.
  - "فيه أرخص" أو "أقدر أسويها بروحي" = رشّح "كل دينار يسوى" وفيديوهات اليوتيوب واللي كان يتمرن بروحه.
  - إذا ما فيه تردد بس فيه هدف أو شي يبيه بجسمه (ينقص دهون، جسم مقسم، يبني عضل)، رشّح فيديوهات نتائج تطابق هالهدف.
-رجّع JSON فقط: {"hesitation":"...","goal":"...","hesShort":"...","price":false,"name":"...","picks":[{"id":0,"score":9,"quote":"...","hl":["..."]}]}`;
+رجّع JSON فقط: {"hesitation":"...","goal":"...","hesShort":"...","concern":"...","price":false,"name":"...","picks":[{"id":0,"score":9,"quote":"...","hl":["..."]}]}`;
   const r=await askAI(prompt);
   const pk=(r&&Array.isArray(r.picks)?r.picks.slice().sort((a,b)=>(+b.score||0)-(+a.score||0)):[]).map(p=>({v:LIB[p.id],quote:String(p.quote||''),hl:Array.isArray(p.hl)?p.hl.map(String):[]})).filter(p=>p.v&&p.v.g===gender&&pool().includes(p.v)).slice(0,5);
   /* safety net: every topic the client mentioned must have at least one video */
   if(pk.length){const k=kwRank(FORM.isForm?[FORM.concern,FORM.exp,stripBudget(m)].join(' \n ')+(budgetObjection(FORM)?' غالي':''):m);for(const h of k.hits){if(pk.some(p=>has(p.v,h)))continue;const extra=k.picks.find(x=>has(x.v,h)&&!pk.some(p=>p.v===x.v));if(extra){if(pk.length>=5)pk.pop();pk.push(extra)}}}
-  render({hes:String(r.hesitation||''),goal:String(r.goal||''),hesShort:String(r.hesShort||'').replace(/.*(سعر|فلوس|غالي).*/,''),price:!!r.price,name:String(r.name||''),picks:pk},true);$('st').textContent='';$('go').disabled=false;return;
+  render({hes:String(r.hesitation||''),goal:String(r.goal||''),hesShort:String(r.hesShort||'').replace(/.*(سعر|فلوس|غالي).*/,''),concern:String(r.concern||''),price:!!r.price,name:String(r.name||''),picks:pk},true);$('st').textContent='';$('go').disabled=false;return;
  }catch(e){if(e&&e.code==='not_granted')sample=null;$('st').textContent=e&&e.code==='bad_code'?'رمز الفريق غلط، اكتبه وجرب مرة ثانية. استخدمت البحث العادي.':e&&e.code==='rate_limited'?'ضغط على الطلبات، استخدمت البحث العادي.':(WORKER?'الذكاء الاصطناعي ما رد، استخدمت البحث العادي.':'')}}
- const k=kwRank(FORM.isForm?[FORM.concern,FORM.exp,stripBudget(m)].join(' \n ')+(budgetObjection(FORM)?' غالي':''):m);const oth=k.hits.filter(h=>h!=='السعر');render({hes:k.hits.join('، '),price:k.hits.includes('السعر'),hesShort:oth.filter(h=>HP[h]).slice(0,2).map(h=>HP[h][fem()?1:0]).join(' و'),picks:k.picks},false);$('go').disabled=false;if($('st').textContent==='قاعد أدوّر...')$('st').textContent='';}
+ const k=kwRank(FORM.isForm?[FORM.concern,FORM.exp,stripBudget(m)].join(' \n ')+(budgetObjection(FORM)?' غالي':''):m);const oth=k.hits.filter(h=>h!=='السعر');const bc=bodyConcern(m);render({concern:bc,hes:k.hits.join('، '),price:k.hits.includes('السعر'),hesShort:oth.filter(h=>HP[h]).slice(0,2).map(h=>HP[h][fem()?1:0]).join(' و'),picks:k.picks},false);$('go').disabled=false;if($('st').textContent==='قاعد أدوّر...')$('st').textContent='';}
 $('go').onclick=run;
 $('msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))run()});
 
