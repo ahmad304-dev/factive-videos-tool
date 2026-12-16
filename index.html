@@ -155,11 +155,20 @@ $('clr').onclick=()=>{$('msg').value='';$('out').hidden=true;$('st').textContent
 function copyBtn(get,label,cls){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=async()=>{try{await navigator.clipboard.writeText(get());b.textContent='انسخ ✓'}catch(e){b.textContent='ما قدرت أنسخ'}setTimeout(()=>b.textContent=label,1500)};return b}
 
 /* Factive's two message templates, filled per client and gender */
-let omitHes=false;
+let omitHes=false;let FCTX=null;
+/* sign-up form: natural wording for goal and past experience */
+function formGoal(goalTxt,F){if(/نحيف|زيادة|زياده|ضخ|الملابس/.test(goalTxt))return F?'تزيدين وزنج وتبنين عضل':'تزيد وزنك وتبني عضل';if(/دهون|مشدود|شد|خسارة|خساره/.test(goalTxt))return F?'تخسرين الدهون وتشدين جسمج':'تخسر الدهون وتشد جسمك';return ''}
+function formExp(exp,F){if(!exp)return '';
+ if(/لا يزيد|ولا عضلي/.test(exp))return F?'إنج تاكلين وتتمرنين بس وزنج وعضلج ما يزيدون، بس مع المدربة الموضوع مختلف':'إنك تاكل وتتمرن بس وزنك وعضلك ما يزيدون، بس مع المدرب الموضوع مختلف';
+ if(/لم أبدأ|لم ابدا|من أين|من اين/.test(exp))return F?'إنج ما تدرين من وين تبدين، والمدربة راح ترتب لج كل شي':'إنك ما تدري من وين تبدأ، والمدرب راح يرتب لك كل شي';
+ if(/توقفت|وقفت/.test(exp))return F?'إنج وصلتي لنتيجة ووقفتي عندها، بس مع المدربة الموضوع مختلف':'إنك وصلت لنتيجة ووقفت عندها، بس مع المدرب الموضوع مختلف';
+ if(/جرب|لم أصل|لم اصل/.test(exp))return F?'إن تجربتج السابقة ما وصلتج لهدفج، بس مع المدربة الموضوع مختلف':'إن تجربتك السابقة ما وصلتك لهدفك، بس مع المدرب الموضوع مختلف';
+ return ''}
 /* goal and hesitation are only mentioned when known; price is never mentioned */
 function messages(){const F=fem();const n=$('fn').value.trim()||'(الاسم)',g=$('fg').value.trim(),h=$('fh').value.trim();
  let mid='';
- if(F){if(g&&h)mid=` قلتي لي ان هدفج ${g} والي مخليج ما توصلين هو ${h}،`;else if(g)mid=` قلتي لي ان هدفج ${g}،`;else if(h)mid=` قلتي لي ان الي مخليج ما توصلين لهدفج هو ${h}،`}
+ if(FCTX){const parts=[];if(g)parts.push((F?' قلتي لي ان هدفج ':' قلت لي ان هدفك ')+g);if(h)parts.push((parts.length?' واللي ':(F?' قلتي لي ان اللي ':' قلت لي ان اللي '))+(F?'مزعجج هو ':'مزعجك هو ')+h);if(FCTX.exp)parts.push((parts.length?' و':(F?' قلتي لي ':' قلت لي '))+FCTX.exp);mid=parts.length?parts.join('،')+(FCTX.exp?'.':'،'):''}
+ else  if(F){if(g&&h)mid=` قلتي لي ان هدفج ${g} والي مخليج ما توصلين هو ${h}،`;else if(g)mid=` قلتي لي ان هدفج ${g}،`;else if(h)mid=` قلتي لي ان الي مخليج ما توصلين لهدفج هو ${h}،`}
  else{if(g&&h)mid=` قلت لي ان هدفك ${g} والي مخليك ما توصل هو ${h}،`;else if(g)mid=` قلت لي ان هدفك ${g}،`;else if(h)mid=` قلت لي ان الي مخليك ما توصل لهدفك هو ${h}،`}
  return F?[
   `السلام عليكم ${n} 🌹${mid} حاب اشاركج نتيجة احدى المشتركات توها المدربة مشاركتها لوحدة بنفس حالتج. حابة تاخذين نفس النتيجة واحسن ؟`,
@@ -218,7 +227,7 @@ function render(res,ai){window.fxBusy&&fxBusy(false);
  const H=$('hes');H.innerHTML='';if(genMode){H.textContent=goal?'ترشيحات حسب هدف '+(fem()?'العميلة':'العميل')+':':'ترشيحات تناسب أغلب العملاء:'}else{H.append((fem()?'تردد العميلة: ':'تردد العميل: '));const s=document.createElement('span');s.textContent=res.hes||'';H.append(s)}
  if(res.name&&!$('fn').value)$('fn').value=res.name;
  omitHes=!!res.price&&!res.hesShort;
- $('fg').value=goalText()||res.goal||'';$('fh').value=res.hesShort||'';
+ $('fg').value=(FCTX&&FCTX.goal)||goalText()||res.goal||'';$('fh').value=FCTX?FCTX.concern:(res.hesShort||'');
  const A=$('alts');A.innerHTML='';const n=picks.length;
  const b=document.createElement('b');b.textContent=n===1?'لقيت فيديو واحد مناسب:':'لقيت '+(n===2?'فيديوين مناسبين':n+' فيديوهات مناسبة')+'، اختار واحد:';
  const w=document.createElement('div');picks.forEach((p,i)=>{const x=document.createElement('button');x.textContent=p.v.title;x.onclick=()=>select(i);w.append(x)});A.append(b,w);
@@ -230,10 +239,11 @@ function render(res,ai){window.fxBusy&&fxBusy(false);
 function parseForm(text){const f={};const get=k=>{const r=new RegExp('(?:^|\\n)\\s*(?:'+k+')\\s*[:：]\\s*([^\\n]*)');const x=text.match(r);return x?x[1].trim():''};
  f.name=get('اسمي|الاسم');f.gender=get('الجنس');f.goal=get('هدفي|الهدف');f.exp=get('تجربتي|التجربة');f.concern=get('أكثر ما يزعجني|اكثر ما يزعجني');f.budget=get('الميزانية|الميزانيه');
  f.isForm=[f.gender,f.goal,f.exp,f.concern,f.budget].filter(Boolean).length>=2;return f}
-function applyForm(f){if(!f.isForm)return;
+function applyForm(f){FCTX=null;if(!f.isForm)return;
  if(f.gender){const g=/أنث|انث|امرأ|مرأة/.test(f.gender)?'f':'m';if(g!==gender){gender=g;$('gm').setAttribute('aria-pressed',g==='m');$('gf').setAttribute('aria-pressed',g==='f');$('fnl').textContent=g==='f'?'اسم العميلة':'اسم العميل'}}
  if(f.goal){const gl=/نحيف|زيادة|زياده|ضخ|عضل|الملابس/.test(f.goal)?'gain':/دهون|تنشيف|نزول|مشدود|شد|خسارة|خساره|وزن/.test(f.goal)?'loss':'';if(gl){goal=gl;$('gl').setAttribute('aria-pressed',goal==='loss');$('gg').setAttribute('aria-pressed',goal==='gain')}}
- if(f.name){$('fn').value=f.name.split(/\s+/)[0]}}
+ if(f.name){$('fn').value=f.name.split(/\s+/)[0]}
+ FCTX={exp:formExp(f.exp,gender==='f'),goal:formGoal(f.goal,gender==='f'),concern:(f.concern&&!/أخرى|اخرى|شيء آخر/.test(f.concern))?f.concern:''}}
 function budgetObjection(f){return !!f.budget&&/ليس|لا |مو |غالي|غير مناسب/.test(f.budget+' ')}
 function stripBudget(text){return text.replace(/(?:^|\n)\s*(?:الميزانية|الميزانيه)\s*[:：][^\n]*/g,'\n').replace(/(?:اسمي|الاسم|الجنس|هدفي|الهدف|تجربتي|التجربة|أكثر ما يزعجني|اكثر ما يزعجني|سؤالي)\s*[:：]/g,' ')}
 async function run(){const m=$('msg').value.trim();if(!m){$('msg').focus();return}
